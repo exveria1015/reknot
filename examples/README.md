@@ -67,7 +67,7 @@ Release でも必要に応じて開発用のネイティブロードを使えま
 
 ## Test fixtures / テスト専用
 
-[reknot/tests/fixtures](../reknot/tests/fixtures) contains standalone
-`rustc` DLL sources for independent ABI and lifecycle checks. They are not runnable
-application templates and deliberately do not use the proc macros.
+[reknot/tests/fixtures](../reknot/tests/fixtures) includes a frozen ABI snapshot
+and standalone `rustc` sources for independent ABI checks. Separate fixtures
+use SDK-generated handlers to test native and JIT lifecycle behavior.
 See [testing](../docs/TESTING.md) for their role and commands.

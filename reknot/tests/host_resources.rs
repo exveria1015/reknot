@@ -8,6 +8,12 @@ struct Counter {
     value: u8,
     drops: Rc<Cell<usize>>,
 }
+struct PanicPayload;
+impl Drop for PanicPayload {
+    fn drop(&mut self) {
+        panic!("host panic payload cleanup");
+    }
+}
 impl Drop for Counter {
     fn drop(&mut self) {
         self.drops.set(self.drops.get() + 1);
@@ -31,6 +37,7 @@ impl HostResource for Counter {
             }
             1 => panic!("host implementation panic"),
             2 => Ok(output.len() + 1),
+            3 => std::panic::panic_any(PanicPayload),
             _ => Err(ServiceError::UNSUPPORTED_OPERATION),
         }
     }
@@ -126,6 +133,10 @@ fn wrong_registry_version_host_borrow_and_panic_are_explicit_errors() {
     assert_eq!(
         services.call(resource.id(), KEY, 2, &[], &mut output),
         Err(ServiceError::INVALID_ARGUMENT)
+    );
+    assert_eq!(
+        services.call(resource.id(), KEY, 3, &[], &mut output),
+        Err(ServiceError::PANICKED)
     );
     assert_eq!(
         services.call(resource.id(), KEY, 0, &[], &mut output),

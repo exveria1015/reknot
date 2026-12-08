@@ -51,6 +51,8 @@ Falsely reporting completion can violate safety, so implementing this trait is u
 
 The adapter owns the data used by external work and keeps it valid after the root is destroyed.
 Rejected registration drops the adapter before its first poll, so Drop must also be safe at that point.
+If destroying a rejected child's captures unwinds, registration returns `PANICKED`.
+The SDK reports the cleanup failure to the host and protects the generation from reclamation.
 Deferring external registration until the first poll makes this easier to arrange.
 Registration, stop, join and destruction run on the owner thread. External threads must not directly access a thread-bound
 `RequestContext` or service table. Provide separate synchronization for external execution.
@@ -96,7 +98,9 @@ are deliberately retained without freeing their memory. Drop does not stand in f
 Like KeepLoaded, this avoids premature release; it does not guarantee that work stops.
 A panic in an unsafe external adapter method also leaves completion unconfirmed, retaining the adapter in a poisoned state.
 A panic in a safe local child Future becomes a terminal Error after that Future is destroyed.
-Recovery from destructor panics or panic=abort is outside the scope.
+When an executor Waker must be cloned for an activity poll, the host prepares it
+while it still owns the registered activities. An unwind during that clone leaves
+the activities registered. A `panic=abort` build terminates the process on panic.
 
 ## Restart after failure
 

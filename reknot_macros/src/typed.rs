@@ -134,8 +134,7 @@ pub(crate) fn export(options: Export) -> TokenStream {
         #[no_mangle]
         pub extern "C" fn hot_handler_api() -> *const ::reknot::HandlerApi {
             static API: ::std::sync::OnceLock<::reknot::HandlerApi> = ::std::sync::OnceLock::new();
-            ::std::panic::catch_unwind(|| API.get_or_init(handler_api) as *const ::reknot::HandlerApi)
-                .unwrap_or(::std::ptr::null())
+            ::reknot::typed::__private::export_api(&API, handler_api)
         }
         /// Handler table for a statically linked host. Export once per logic crate.
         pub fn handler_api() -> ::reknot::HandlerApi {

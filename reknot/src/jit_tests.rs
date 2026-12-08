@@ -7,6 +7,17 @@ use std::pin::Pin;
 use std::process::Command;
 use std::task::{Context, Poll, Waker};
 
+#[test]
+fn missing_bridge_is_reported_as_a_missing_file() {
+    // The running executable is a file, so this child cannot be a library.
+    let missing = std::env::current_exe().unwrap().join("bridge.dll");
+    let expected = missing.canonicalize().unwrap_err().kind();
+    assert!(matches!(
+        unsafe { JitEngine::open(missing, JitLimits::default()) },
+        Err(JitError::Io(e)) if e.kind() == expected
+    ));
+}
+
 fn build(dir: &Path, name: &str, flags: &[&str]) -> PathBuf {
     let output = dir.join(format!("{name}.obj"));
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jit_handler.rs");

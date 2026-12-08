@@ -255,16 +255,20 @@ Generation only writes files; it does not build the project or initialize Git.
 | `--sdk-git URL` | Override the Git repository; requires `--sdk-rev` |
 | `--sdk-path PATH` | Develop against a local `reknot` crate directory |
 
-The default dependency is an exact crates.io version. This source RC is not published there yet;
-use its verified full commit SHA from the release notes (replace `VERIFIED_COMMIT` below):
+Once the SDK is published to crates.io, install the matching generator and create a project:
+
+```sh
+cargo install reknot --version '=0.1.0-rc.3' --locked --bin reknot-new
+reknot-new ../my-bot
+```
+
+To use a Git revision, replace `VERIFIED_COMMIT` below with its full commit SHA.
 
 ```sh
 cargo install --git https://github.com/exveria1015/reknot.git --rev VERIFIED_COMMIT --locked --bin reknot-new reknot
 reknot-new ../my-bot --sdk-rev VERIFIED_COMMIT
 ```
 
-This route does not need a retained SDK checkout. After registry publication, use
-`cargo install reknot --version 0.1.0-rc.2 --locked --bin reknot-new` and `reknot-new ../my-bot`.
 Choose one source per invocation. Only `--sdk-path` creates a local-path dependency.
 The generated protocol also includes `cargo run -p my-bot-protocol --example schema` for JSON schema export;
 use the actual protocol package name from its `Cargo.toml`.

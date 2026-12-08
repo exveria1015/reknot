@@ -96,8 +96,8 @@ Cargoの出力先をロックし、logicをコンパイルしたCargo呼び出�
 `LayeredDevOptions::support_optimization`と`BuildOptions::support_optimization`には
 `Some(0..=3)`を指定でき、`None`ならCargo設定を継承します。CLIでは
 `--support-optimization 0..3|inherit`です。Cargoのパッケージ別overrideは引き続き適用されます。
-supportとlogicのCargo呼び出しには同じ設定を渡し、固定した子プロセス環境を通じて
-基盤ビルドキーに含めます。再利用時は実際のsupport profile・成果物の同一性も検査します。
+Cargo は logic の依存として support を同じ呼び出しでビルドします。ビルダーは logic のターゲットに
+固有の最適化レベルを rustc に直接渡します。再利用時は実際の support profile・成果物の同一性も検査します。
 常駐基盤が変わった場合はホストの再起動が必要です。外部producerのprofile選択は変更しません。
 
 共通watcherは推移的なローカル依存、manifest、lockfile、toolchainファイル、Cargo設定、

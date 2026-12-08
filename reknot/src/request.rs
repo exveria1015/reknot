@@ -161,14 +161,21 @@ impl RequestContext {
         &self,
         activity: impl crate::ManagedActivity,
     ) -> Result<(), ServiceError> {
-        let raw = crate::activity::into_raw(activity);
-        let status =
-            unsafe { ((*self.control.0.vtable).register_activity)(self.control.0.data, raw) };
-        if status == 0 {
-            Ok(())
-        } else {
-            unsafe { crate::activity::reject(raw) };
-            Err(ServiceError(status))
+        match crate::activity::register(activity, |raw| unsafe {
+            ((*self.control.0.vtable).register_activity)(self.control.0.data, raw)
+        }) {
+            Ok(0) => Ok(()),
+            Ok(status) => Err(ServiceError(status)),
+            Err(()) => {
+                if !self.control.report_cleanup_failure(ServiceError::PANICKED) {
+                    // Older hosts have no diagnostic callback. Preserve their
+                    // code lease if the rejected child's cleanup is uncertain.
+                    if let Ok(control) = self.control.try_clone() {
+                        std::mem::forget(control);
+                    }
+                }
+                Err(ServiceError::PANICKED)
+            }
         }
     }
     /// # Safety

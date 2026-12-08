@@ -251,16 +251,20 @@ cargo run --no-default-features --features static-logic --locked
 | `--sdk-git URL` | Git リポジトリを変更する。`--sdk-rev` も必要 |
 | `--sdk-path PATH` | ローカルの `reknot` crate で SDK 自体を開発する |
 
-既定では crates.io の版を完全一致で指定します。このソース RC はまだ crates.io に公開していないため、
-リリースノートに記載された検証済みの完全な SHA で、下記の `VERIFIED_COMMIT` を置き換えてください。
+SDK の crates.io 公開後は、同じ版のジェネレーターをインストールしてプロジェクトを作成できます。
+
+```sh
+cargo install reknot --version '=0.1.0-rc.3' --locked --bin reknot-new
+reknot-new ../my-bot
+```
+
+Git から導入する場合は、下記の `VERIFIED_COMMIT` を使いたいコミットの完全な SHA で置き換えます。
 
 ```sh
 cargo install --git https://github.com/exveria1015/reknot.git --rev VERIFIED_COMMIT --locked --bin reknot-new reknot
 reknot-new ../my-bot --sdk-rev VERIFIED_COMMIT
 ```
 
-この経路では SDK のチェックアウトを保持する必要はありません。レジストリ公開後は
-`cargo install reknot --version 0.1.0-rc.2 --locked --bin reknot-new` と `reknot-new ../my-bot` を使えます。
 参照元の指定は一度に1種類です。ローカルの path 依存になるのは `--sdk-path` を指定した場合だけです。
 生成した protocol には `cargo run -p my-bot-protocol --example schema` による JSON スキーマ出力も含まれます。
 実際の protocol パッケージ名は、その `Cargo.toml` で確認してください。

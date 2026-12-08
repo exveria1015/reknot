@@ -53,7 +53,7 @@ See the [fixture guide](../reknot/tests/fixtures/README.md#layered-development-a
 for coverage and [code ownership](JIT_CODE_OWNERSHIP.md#verification) for the
 LLVM bridge, runtime/TLS and shared Rust/LLVM layered fixtures. The latter require
 a nightly compiler for the deliberately rejected emulated-TLS input, even when
-testing only the Rust loader. CI uses a [separate Windows workflow](../.github/workflows/jit.yml).
+testing only the Rust loader. CI runs them in the Windows jobs of the [object JIT workflow](../.github/workflows/jit.yml).
 
 Miri's `generation` and `loaded-handler` groups check host-side leases and return
 guards; `request-routing` and `managed-activities` also cover retired cancellation.
@@ -260,9 +260,10 @@ Miri does not replace DLL or network tests.
 
 ## Verification scope
 
-CI configures Windows/Linux core and native integration checks, the core minimum Rust version,
-both Miri borrow models and Windows/Linux GUI backend tests.
-Match results to the source revision being checked. See the [workflow](../.github/workflows/ci.yml).
+The [Rust workflow](../.github/workflows/ci.yml) covers Windows/Linux core and
+native integration, core and Bevy minimum Rust versions, both Miri borrow models,
+both GUI backends and the Linux WebView. The [object JIT workflow](../.github/workflows/jit.yml)
+also checks Rust ELF on Linux and both COFF backends on Windows. Match each run to the candidate commit.
 A successful local Windows run is not evidence of Linux or real-GUI verification.
 
 ## Static and native-only configurations

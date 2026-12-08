@@ -129,7 +129,10 @@ fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Option<Options>, St
     } else {
         let version = version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
         if !exact_version(&version) {
-            return Err("--sdk-version must be an exact version, such as 0.1.0-rc.2".into());
+            return Err(format!(
+                "--sdk-version must be an exact version, such as {}",
+                env!("CARGO_PKG_VERSION")
+            ));
         }
         SdkSource::Registry(version)
     };

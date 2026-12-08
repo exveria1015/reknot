@@ -46,6 +46,7 @@ See [build configurations](API_REFERENCE.md#build-configurations) for the settin
 | Host services ABI | 2 |
 | Task-control ABI | 2 |
 | Cancellation notifications | Optional tail ABI 1; required by pending `RequestContext::cancelled()` waits |
+| Task cleanup failures | Optional tail ABI 1; reports task destruction or host I/O cleanup failure so the host can retain the affected generation |
 | Host and logic | Build together against the same SDK and compatible target/toolchain |
 | Service, input, init and checkpoint formats | Application-defined, explicitly versioned where applicable |
 

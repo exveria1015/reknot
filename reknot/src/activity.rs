@@ -60,10 +60,9 @@ unsafe impl ManagedActivity for Child {
         Ok(())
     }
     fn poll_join(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), ServiceError>> {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.future.as_mut().unwrap().as_mut().poll(cx)
-        }))
-        .unwrap_or(Poll::Ready(Err(ServiceError::PANICKED)));
+        let result =
+            crate::task::catch_callback(|| self.future.as_mut().unwrap().as_mut().poll(cx))
+                .unwrap_or(Poll::Ready(Err(ServiceError::PANICKED)));
         if result.is_ready() {
             self.future = None;
         }
@@ -75,18 +74,24 @@ struct Adapter<T> {
     activity: Pin<Box<T>>,
     poisoned: bool,
 }
-pub(crate) fn into_raw<T: ManagedActivity>(activity: T) -> ActivityHandle {
-    ActivityHandle {
-        data: Box::into_raw(Box::new(Adapter {
-            activity: Box::pin(activity),
-            poisoned: false,
-        }))
-        .cast(),
+pub(crate) fn register<T: ManagedActivity>(
+    activity: T,
+    register: impl FnOnce(ActivityHandle) -> u32,
+) -> Result<u32, ()> {
+    let data = Box::into_raw(Box::new(Adapter {
+        activity: Box::pin(activity),
+        poisoned: false,
+    }));
+    let status = register(ActivityHandle {
+        data: data.cast(),
         vtable: &Adapter::<T>::VTABLE,
+    });
+    if status != 0 {
+        // The host left ownership with the SDK. An unstarted safe child's
+        // captured values may have a panicking Drop, so destroy it locally.
+        crate::task::catch_callback(|| unsafe { drop(Box::from_raw(data)) })?;
     }
-}
-pub(crate) unsafe fn reject(raw: ActivityHandle) {
-    (raw.vtable.as_ref().unwrap().destroy)(raw.data);
+    Ok(status)
 }
 impl<T: ManagedActivity> Adapter<T> {
     const VTABLE: ActivityVTable = ActivityVTable {
@@ -104,9 +109,7 @@ unsafe extern "C" fn stop<T: ManagedActivity>(data: *mut c_void) -> u32 {
     if adapter.poisoned {
         return ServiceError::PANICKED.0;
     }
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        adapter.activity.as_mut().request_stop()
-    })) {
+    match crate::task::catch_callback(|| adapter.activity.as_mut().request_stop()) {
         Ok(Ok(())) => 0,
         Ok(Err(error)) => error.0,
         Err(_) => {
@@ -127,9 +130,7 @@ unsafe extern "C" fn join<T: ManagedActivity>(
     // A panic in an unsafe external adapter does not certify quiescence: poison
     // and retain it rather than return terminal Error or poll an invalid future again.
     let future = std::future::poll_fn(|cx| {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            adapter.activity.as_mut().poll_join(cx)
-        })) {
+        match crate::task::catch_callback(|| adapter.activity.as_mut().poll_join(cx)) {
             Ok(Poll::Pending) => Poll::Pending,
             Ok(Poll::Ready(Ok(()))) => Poll::Ready(RunStatus::Done),
             Ok(Poll::Ready(Err(_))) => Poll::Ready(RunStatus::Error),
@@ -173,7 +174,7 @@ impl Entry {
             lease,
         })
     }
-    pub fn poll(&mut self, stopping: bool, cx: &mut Context<'_>) -> (bool, Option<ServiceError>) {
+    pub fn poll(&mut self, stopping: bool, waker: &HostWaker) -> (bool, Option<ServiceError>) {
         let _call = enter(&self.lease);
         let mut error = None;
         if stopping && !self.stopped {
@@ -184,8 +185,7 @@ impl Entry {
                 error = Some(ServiceError(result));
             }
         }
-        let (waker, _guard) = crate::task::host_waker_from(cx.waker(), self.lease.clone());
-        let result = unsafe { ((*self.raw.vtable).poll_join)(self.raw.data, &waker) };
+        let result = unsafe { ((*self.raw.vtable).poll_join)(self.raw.data, waker) };
         self.joined = result != RunStatus::Pending;
         if result == RunStatus::Error {
             error = Some(ServiceError::FAILED);

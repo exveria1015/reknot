@@ -28,9 +28,9 @@ For a release, follow the [release procedure](docs/RELEASING.md) /
 [リリースの準備](docs_ja/RELEASING.md). Report reproducible problems through
 [GitHub issues](https://github.com/exveria1015/reknot/issues).
 
-CI checks Windows/Linux core and native behavior, the declared core MSRV, both
-Miri borrow models and the Windows/Linux GUI backend. A successful older run does not
-verify a new change. Match the result to the proposed source revision.
+The Rust workflow checks Windows/Linux core and native behavior, the core and Bevy
+MSRVs, both Miri borrow models and GUI integration. The [object JIT workflow](.github/workflows/jit.yml)
+checks Linux ELF and both Windows COFF loaders. Match the results to the proposed source revision.
 
 Use `scripts/check-docs.py` for public Markdown links and
 `scripts/check-packages.ps1` for extracted SDK archives and a consumer. Repository

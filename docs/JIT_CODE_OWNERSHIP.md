@@ -71,6 +71,9 @@ Handler ABI 5. `JitEngine::open` accepts self-contained objects. The optional
 runtime symbols. `open_layered` additionally supplies an explicit support DLL and
 rejects native/emulated TLS in logic. The bridge ABI is 3; rebuild an older bridge
 before using this SDK. Handler ABI 5 and generation services are unchanged.
+Pass the bridge's filesystem path to each constructor. The examples assume the
+repository root is the working directory. Windows searches the bridge directory
+and System32 for its dependencies.
 
 The bridge rejects linked PE images, other formats/architectures, native TLS and CRT
 constructor/destructor sections. It does not search arbitrary process symbols;
@@ -135,7 +138,7 @@ unsafe fn start_layered(std_dll: &Path, support_dll: &Path)
 {
     // All inputs are trusted and built against this exact resident foundation.
     let mut engine = JitEngine::open_layered(
-        "reknot_jit_bridge.dll", std_dll, support_dll, JitLimits::default(),
+        "target/jit-bridge/Release/reknot_jit_bridge.dll", std_dll, support_dll, JitLimits::default(),
     )?;
     let first = engine.load("logic-v1.obj")?;
     let mut router = RequestRouter::from_loaded(first, HostResources::new())?;
@@ -369,7 +372,7 @@ not make unrelated unsafe Rust or arbitrary native code memory-safe.
 Enabling jit never downloads LLVM or adds a Cargo build script. Build the bridge
 from this source checkout with Visual Studio C++ Build Tools, CMake, Windows SDK, the official
 [LLVM 23.1.0 SDK](https://github.com/llvm/llvm-project/releases/tag/llvmorg-23.1.0),
-[zlib 1.3.1](https://github.com/madler/zlib/releases/tag/v1.3.1) and
+[zlib 1.4](https://github.com/madler/zlib/releases/tag/v1.4) and
 [zstd 1.5.7](https://github.com/meta/zstd/releases/tag/v1.5.7) source directories.
 The script does not install system software.
 Use a CMake version that supports your installed Visual Studio version. The script
@@ -383,7 +386,7 @@ to the build script. The dedicated Windows JIT workflow uses this path.
 
 ```powershell
 ./scripts/build-jit.ps1 -LlvmRoot C:/deps/llvm-23.1.0 `
-  -ZlibSource C:/deps/zlib-1.3.1 -ZstdSource C:/deps/zstd-1.5.7
+  -ZlibSource C:/deps/zlib-1.4 -ZstdSource C:/deps/zstd-1.5.7
 ```
 
 The output is target/jit-bridge/Release/reknot_jit_bridge.dll. Vendored LLVM files
@@ -399,7 +402,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: matching trusted bridge and self-contained objects that obey
     // Reknot's complete handler ABI and owner-thread contracts.
     let mut engine = unsafe {
-        JitEngine::open("reknot_jit_bridge.dll", JitLimits::default())?
+        JitEngine::open("target/jit-bridge/Release/reknot_jit_bridge.dll", JitLimits::default())?
     };
     let first = unsafe { engine.load("logic-v1.obj")? };
     let mut router = RequestRouter::from_loaded(first, HostResources::new())?;
@@ -437,7 +440,7 @@ use std::path::Path;
 
 unsafe fn start_std(std_dll: &Path) -> Result<RequestRouter, Box<dyn std::error::Error>> {
     let mut engine = JitEngine::open_with_runtime(
-        "reknot_jit_bridge.dll", std_dll, JitLimits::default(),
+        "target/jit-bridge/Release/reknot_jit_bridge.dll", std_dll, JitLimits::default(),
     )?;
     let loaded = engine.load("target/logic-v1.obj")?;
     Ok(RequestRouter::from_loaded(loaded, HostResources::new())?)
@@ -456,7 +459,7 @@ helpers and run:
 
 ```powershell
 ./scripts/build-jit.ps1 -LlvmRoot C:/deps/llvm-23.1.0 `
-  -ZlibSource C:/deps/zlib-1.3.1 -ZstdSource C:/deps/zstd-1.5.7 -Testing
+  -ZlibSource C:/deps/zlib-1.4 -ZstdSource C:/deps/zstd-1.5.7 -Testing
 $env:REKNOT_JIT_BRIDGE = (Resolve-Path target/jit-bridge/Release/reknot_jit_bridge.dll).Path
 $env:REKNOT_JIT_TOOLCHAIN = 'nightly-2026-11-02'
 $env:REKNOT_JIT_LAYERED_TOOLCHAIN = 'stable'

@@ -6,8 +6,26 @@ tags and their verification records. A version entry alone does not announce pub
 
 ## Unreleased
 
+No unreleased changes.
+
+## 0.1.0-rc.3
+
+Release candidate for layered COFF/ELF development, optional MessagePack
+and native code lifetime fixes. The Rust API migration notes below cover updates
+from rc.2.
+
 - Catch unwinding panics in SDK request destructors and retain images when cleanup fails.
   Report failed host I/O destruction without treating the operation as quiescent.
+- Contain panics raised while dropping a caught panic payload in SDK callbacks.
+  Retain the generation when destroying a rejected child's captures unwinds.
+  Keep activities registered if cloning the executor Waker unwinds before polling them.
+- Load the Windows LLVM JIT bridge by its filesystem path. Limit dependency
+  directory searches for the bridge to its own directory and System32. Build it
+  with zlib 1.4.
+- Update the Rust lockfile to `serde_json` 1.0.157, `cookie` 0.18.3, `url`
+  2.5.9 and `heapless` 0.9.4 to address security and soundness advisories.
+  Upgrade the GUI example to Tauri 2.13.0 with glib 0.22.11, and the JavaScript
+  quiz example's locked `ws` dependency to 8.23.1.
 - Restrict Windows native DLL dependency search and capture checked JIT objects from authorized
   directory trees. Derive support features from the Cargo invocation that compiles the logic.
 

@@ -15,9 +15,12 @@ pub(crate) fn catch_callback<T>(callback: impl FnOnce() -> T) -> Result<T, ()> {
     match catch_unwind(AssertUnwindSafe(callback)) {
         Ok(value) => Ok(value),
         Err(payload) => {
-            if let Err(payload) = catch_unwind(AssertUnwindSafe(|| drop(payload))) {
-                // Do not run another arbitrary destructor or unwind over FFI.
-                std::mem::forget(payload);
+            if let Err(secondary) = catch_unwind(AssertUnwindSafe(|| drop(payload))) {
+                // Standard panic messages have no user destructor. An opaque
+                // payload could repeatedly panic on Drop across this C boundary.
+                if !secondary.is::<&'static str>() && !secondary.is::<String>() {
+                    std::mem::forget(secondary);
+                }
             }
             Err(())
         }

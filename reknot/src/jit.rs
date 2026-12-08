@@ -175,7 +175,9 @@ pub struct JitEngine {
     _owner_thread: PhantomData<Rc<()>>,
 }
 impl JitEngine {
-    /// Load a matching Reknot JIT bridge. Invalid limits are rejected before
+    /// Load the matching Reknot JIT bridge at the specified filesystem path.
+    /// Relative paths resolve from the current directory. Dependency lookup uses
+    /// the bridge directory and System32. Invalid limits are rejected before
     /// loading any DLL. The bridge is process-resident once successfully opened.
     ///
     /// # Safety
@@ -268,9 +270,22 @@ impl JitEngine {
             let _ = (runtime, support);
             (None, None)
         };
-        let bridge = Box::leak(Box::new(
-            libloading::Library::new(path).map_err(JitError::Bridge)?,
-        ));
+        let bridge_path = path.canonicalize().map_err(JitError::Io)?;
+        #[cfg(windows)]
+        let bridge: libloading::Library = {
+            use libloading::os::windows::{
+                Library, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
+            };
+            Library::load_with_flags(
+                bridge_path,
+                LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+            )
+            .map_err(JitError::Bridge)?
+            .into()
+        };
+        #[cfg(not(windows))]
+        let bridge = libloading::Library::new(bridge_path).map_err(JitError::Bridge)?;
+        let bridge = Box::leak(Box::new(bridge));
         let version = bridge
             .get::<unsafe extern "C" fn() -> u32>(b"reknot_jit_bridge_abi\0")
             .map_err(JitError::Bridge)?;

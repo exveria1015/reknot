@@ -108,8 +108,8 @@ is instantiated; measure your workload before changing the setting.
 `LayeredDevOptions::support_optimization` and `BuildOptions::support_optimization`
 accept `Some(0..=3)` or `None` to inherit Cargo configuration. The CLI equivalent
 is `--support-optimization 0..3|inherit`. Cargo package overrides still apply.
-The setting is applied consistently to support and logic Cargo invocations and
-participates in the foundation build key through the captured child environment.
+Cargo builds support as a dependency of logic in the same invocation. The
+producer passes a separate optimization level directly to rustc for the logic target.
 Actual support profile/artifact identity is still checked before reuse. A changed
 resident foundation requires a host restart. External producers retain their own
 profile selection; this option does not change their scripts.

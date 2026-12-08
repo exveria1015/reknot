@@ -106,6 +106,14 @@ async fn root(ctx: RequestContext) -> Result<(), ServiceError> {
         drop(cleanup);
         return Ok(());
     }
+    if ctx.input() == b"rejected_child_cleanup" {
+        ctx.cancelled().await;
+        let captured = RootCleanup(probe);
+        return ctx.spawn_child(move |_| async move {
+            drop(captured);
+            Ok(())
+        });
+    }
     if ctx.input() == b"children" || ctx.input() == b"child_panic" {
         let panic = ctx.input() == b"child_panic";
         ctx.spawn_child(move |stop| async move {
@@ -193,6 +201,26 @@ fn failed_request_destructor_is_reported_after_cancellation() {
     assert!(router.acknowledge_activity_failure(1));
     drop(task);
     assert_eq!(probe.root_drops.get(), 1);
+}
+
+#[test]
+fn failed_cleanup_of_an_unstarted_child_is_reported_to_the_host() {
+    let (mut router, session, probe) = setup();
+    let mut task = router
+        .dispatch(session.id(), b"rejected_child_cleanup")
+        .unwrap();
+    assert!(poll(&mut task).is_pending());
+    let next = candidate(&router);
+    let mut restart = router
+        .restart(next, |_, state, _| Ok(state.clone()))
+        .unwrap();
+    assert_eq!(poll(&mut task), Poll::Ready(RunStatus::Error));
+    assert_eq!(probe.root_drops.get(), 1);
+    assert_eq!(task.activity_error(), Some(ServiceError::PANICKED));
+    assert!(matches!(
+        poll(&mut restart),
+        Poll::Ready(Err(RouteError::ActivityFailed { generation: 1 }))
+    ));
 }
 
 #[test]

@@ -318,9 +318,9 @@ unsafe extern "C" fn retain(data: *mut c_void) -> *mut c_void {
     data
 }
 unsafe extern "C" fn release(data: *mut c_void) {
-    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let _ = crate::task::catch_callback(|| {
         drop(Rc::from_raw(data.cast::<Registry>()));
-    }));
+    });
 }
 unsafe extern "C" fn call(
     data: *mut c_void,
@@ -332,7 +332,7 @@ unsafe extern "C" fn call(
     output: *mut u8,
     output_len: usize,
 ) -> ServiceResult {
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let result = crate::task::catch_callback(|| {
         if data.is_null()
             || (input_len != 0 && input.is_null())
             || (output_len != 0 && output.is_null())
@@ -359,7 +359,7 @@ unsafe extern "C" fn call(
             return Err(ServiceError::INVALID_ARGUMENT);
         }
         Ok(written)
-    }))
+    })
     .unwrap_or(Err(ServiceError::PANICKED));
     match result {
         Ok(written) => ServiceResult { status: 0, written },

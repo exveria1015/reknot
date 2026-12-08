@@ -49,7 +49,7 @@ cargo test -p reknot --no-default-features --features jit --lib real_coff_verifi
 確認範囲は[fixtureガイド](../reknot/tests/fixtures/README.md#layered-development-and-managed-reclamation)、
 LLVMブリッジ、runtime/TLS、Rust/LLVM共通の二層fixtureは[コード所有権ガイド](JIT_CODE_OWNERSHIP.md#検証)を参照してください。
 後者はRustローダーだけを検査する場合も、意図的に拒否するemulated TLS入力の生成にnightlyが必要です。
-CIには専用の[Windowsワークフロー](../.github/workflows/jit.yml)があります。
+CI では [オブジェクト JIT のワークフロー](../.github/workflows/jit.yml) の Windows ジョブがこれらを検査します。
 
 Miriの `generation` / `loaded-handler` はホスト側の保持参照と帰還ガードを、
 `request-routing` / `managed-activities` は退役世代のキャンセルも検査します。
@@ -250,9 +250,10 @@ DLL・ネットワークを使うテストを Miri が代替するわけでは�
 
 ## 検証範囲
 
-CI には Windows／Linux のコア・ネイティブ統合、コアの最小 Rust バージョン、
-Miri 両借用モデル、Windows／Linux GUI バックエンドを設定しています。
-結果は対象ソースの版と対応させて確認してください。[ワークフロー](../.github/workflows/ci.yml) も参照できます。
+[Rust のワークフロー](../.github/workflows/ci.yml) では Windows／Linux のコア・ネイティブ統合、
+コアと Bevy の最小 Rust バージョン、Miri の両借用モデル、両 OS の GUI バックエンドと
+Linux の実 WebView を検証します。[オブジェクト JIT のワークフロー](../.github/workflows/jit.yml) は
+Linux の Rust ELF と Windows の両 COFF バックエンドを検証します。各実行の結果を候補コミットと照合してください。
 Windows ローカルの成功を Linux や実 GUI の確認結果として扱いません。
 
 ## 静的構成と native 単独構成

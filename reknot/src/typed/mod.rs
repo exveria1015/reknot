@@ -355,6 +355,14 @@ pub mod __private {
     pub const SCHEMA: ServiceKey = ServiceKey::new(0x464c_4f57_4d4f_4455, 2);
     pub type HandlerFuture = Pin<Box<dyn Future<Output = Result<(), ServiceError>>>>;
 
+    pub fn export_api(
+        slot: &'static std::sync::OnceLock<crate::HandlerApi>,
+        make: fn() -> crate::HandlerApi,
+    ) -> *const crate::HandlerApi {
+        crate::task::catch_callback(|| slot.get_or_init(make))
+            .map_or(std::ptr::null(), std::ptr::from_ref)
+    }
+
     /// # Safety
     /// `bytes` is readable for `len` bytes on the owner thread. The factory is pure.
     pub unsafe fn validate(
@@ -365,7 +373,7 @@ pub mod __private {
         if bytes.is_null() || len > crate::MAX_INIT_BYTES {
             return ServiceError::INVALID_ARGUMENT.0;
         }
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        crate::task::catch_callback(|| {
             let result = (|| {
                 let expected: Module =
                     serde_json::from_slice(std::slice::from_raw_parts(bytes, len)).ok()?;
@@ -383,7 +391,7 @@ pub mod __private {
             } else {
                 ServiceError::CONTRACT_MISMATCH.0
             }
-        }))
+        })
         .unwrap_or(ServiceError::PANICKED.0)
     }
     /// # Safety
@@ -393,7 +401,7 @@ pub mod __private {
         capacity: usize,
         manifest: impl FnOnce() -> (Module, Vec<HandlerSpec>),
     ) -> usize {
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        crate::task::catch_callback(|| {
             let (module, handlers) = manifest();
             let metadata = ExportedModule {
                 format_version: 1,
@@ -407,7 +415,7 @@ pub mod __private {
                 std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len());
             }
             bytes.len()
-        }))
+        })
         .unwrap_or(usize::MAX)
     }
     /// # Safety

@@ -48,8 +48,8 @@ run from an extracted package without an adjacent workspace checkout.
 The snapshot fixes Handler ABI 5, Services ABI 2, task-control ABI 2 and activity
 ABI 1. Update it deliberately when adopting an ABI change, alongside rejection
 tests for older layouts. It is not regenerated from production sources during
-tests. Tests using the real SDK and generated handlers live in the repository's
-separate example crates and exercise the other side of this boundary.
+tests. The SDK-based fixtures described below and the repository's example
+crates exercise the generated side of this boundary.
 
 `reclamation.rs` uses the same frozen ABI with the actual SDK Waker bridge and
 code-lease types included from `src/`. It constrains execution and exposes a return

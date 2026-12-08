@@ -196,7 +196,7 @@ pub unsafe extern "C" fn validate_init_data<T: InitPayload>(bytes: *const u8, le
     if len > MAX_INIT_BYTES || (len != 0 && bytes.is_null()) {
         return ServiceError::INVALID_ARGUMENT.0;
     }
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    crate::task::catch_callback(|| {
         let bytes = if len == 0 {
             &[]
         } else {
@@ -206,6 +206,6 @@ pub unsafe extern "C" fn validate_init_data<T: InitPayload>(bytes: *const u8, le
             Ok(_) => 0,
             Err(error) => error.0,
         }
-    }))
+    })
     .unwrap_or(ServiceError::PANICKED.0)
 }

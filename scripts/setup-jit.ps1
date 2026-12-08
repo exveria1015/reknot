@@ -9,7 +9,7 @@ $toolsDir = if ([IO.Path]::IsPathRooted($DependenciesDirectory)) {
 New-Item -ItemType Directory -Path $toolsDir -Force | Out-Null
 $dependencies = @(
     @{ File='llvm-23.1.0-windows-x64.tar.zst'; Folder='clang+llvm-23.1.0-x86_64-pc-windows-msvc'; Url='https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.0/clang%2Bllvm-23.1.0-x86_64-pc-windows-msvc.tar.zst'; Hash='1AEBF024B959B3835C3BD936DA2FA58CD002C61CCF47FCE1714447B900BD9837' },
-    @{ File='zlib-1.3.1.tar.gz'; Folder='zlib-1.3.1'; Url='https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz'; Hash='9A93B2B7DFDAC77CEBA5A558A580E74667DD6FEDE4585B91EEFB60F03B72DF23' },
+    @{ File='zlib-1.4.tar.gz'; Folder='zlib-1.4'; Url='https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz'; Hash='02DD159783677A749C04ADBDD02B55B8A2BCC7E054F51B76B549199A916AD584' },
     @{ File='zstd-1.5.7.tar.gz'; Folder='zstd-1.5.7'; Url='https://github.com/meta/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz'; Hash='EB33E51F49A15E023950CD7825CA74A4A2B43DB8354825AC24FC1B7EE09E6FA3' }
 )
 foreach ($dep in $dependencies) {

@@ -111,6 +111,12 @@ impl Control {
             // root was dropped but a child still owns a RequestContext.
             self.notify_stop();
         }
+        if self.activities.borrow().is_empty() {
+            return self.activity_count() == 0;
+        }
+        // Cloning an executor Waker can unwind. Prepare the shared FFI waker
+        // while the control still owns every registered activity.
+        let (waker, _guard) = crate::task::host_waker_from(cx.waker(), self.lease.clone());
         // Do not hold a RefCell borrow over foreign callbacks. Registration during
         // polling is bounded too; new entries are driven on the following poll.
         let entries = std::mem::take(&mut *self.activities.borrow_mut());
@@ -118,7 +124,7 @@ impl Control {
         let mut pending = Vec::new();
         let mut wake_root = false;
         for mut entry in entries {
-            let (joined, error) = entry.poll(self.stop.get(), cx);
+            let (joined, error) = entry.poll(self.stop.get(), &waker);
             if let Some(error) = error {
                 if self.failure.get().is_none() {
                     self.failure.set(Some(error));

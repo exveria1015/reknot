@@ -65,9 +65,9 @@ impl<T: 'static> GenerationLocal<T> {
             F: FnOnce(&RefCell<T>) -> Result<R, ServiceError>,
         {
             let call = &mut *argument.cast::<Access<T, F, R>>();
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let result = crate::task::catch_callback(|| {
                 (call.f.take().unwrap())(&*data.cast::<RefCell<T>>())
-            }));
+            });
             match result {
                 Ok(Ok(value)) => {
                     call.result = Some(value);
@@ -96,18 +96,14 @@ impl<T: 'static> GenerationLocal<T> {
     }
 }
 unsafe extern "C" fn destroy<T>(data: *mut c_void) -> u32 {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        drop(Box::from_raw(data.cast::<RefCell<T>>()))
-    })) {
+    match crate::task::catch_callback(|| drop(Box::from_raw(data.cast::<RefCell<T>>()))) {
         Ok(()) => 0,
         Err(_) => ServiceError::PANICKED.0,
     }
 }
 unsafe extern "C" fn make<T: 'static>(argument: *mut c_void) -> GenerationLocalCreated {
     let key = &*argument.cast::<GenerationLocal<T>>();
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        Box::new(RefCell::new((key.initialize)()))
-    }));
+    let result = crate::task::catch_callback(|| Box::new(RefCell::new((key.initialize)())));
     match result {
         Ok(value) => GenerationLocalCreated {
             status: 0,
